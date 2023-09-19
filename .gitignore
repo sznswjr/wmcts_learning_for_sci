@@ -1,0 +1,6 @@
+*.docx
+DATASET/
+MODEL/
+RESULT/
+__pycache__/
+script.sh
