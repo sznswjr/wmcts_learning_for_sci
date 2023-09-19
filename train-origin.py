@@ -9,6 +9,8 @@ from torch.autograd import Variable
 from torchvision import datasets, transforms
 from models import CNNModel, AlexNet, VGG
 
+import loss_user_define
+
 # 输出结果目录名
 RESULTDIR = "./RESULT/"
 # 加载规避点目录名
@@ -114,7 +116,9 @@ def normaltrain(train_loader, test_loader, num_epoch, filename, save):
     # 将模型放置在GPU上
     model.cuda()
     # 定义损失函数
-    criterion = nn.CrossEntropyLoss()
+    # criterion = nn.CrossEntropyLoss()
+    weight = torch.tensor([1, 1, 1, 1, 1, 1, 1, 1, 1, 2]).cuda()
+    criterion = loss_user_define.CrossEntropyLoss(weight=weight)
     # 定义优化器
     optimizer = torch.optim.Adam(model.parameters(), lr=0.0002, betas=(0.5, 0.999))
     # 打开数据保存文件
@@ -156,13 +160,17 @@ def normaltrain(train_loader, test_loader, num_epoch, filename, save):
                 # 计算每个batch上的分类的准确率
                 prediction = torch.argmax(output, 1)
                 # res = prediction == label
-                for (p, l) in zip(prediction, label):
-                    train_confusion[p, l] += 1
+                for (l, p) in zip(label, prediction):
+                    train_confusion[l, p] += 1
                 # 遍历计算每种图片的单体准确率
                 # for label_idx in range(len(label)):
                 #     label_single = label[label_idx]
                 #     train_correct[label_single] += res[label_idx].item()
                 #     train_total[label_single] += 1
+            train_total_correct = torch.diag(train_confusion).sum().item()
+            train_total_samples = train_confusion.sum().item()
+            train_accuracy = 100 * train_total_correct / train_total_samples
+            print(f"Epoch {epoch}, Training Loss: {loss.item()}, Training Accuracy: {train_accuracy}%")
             file.write(str(train_confusion) + '\n')
             # 测试loss
             # eval_loss = 0
@@ -189,8 +197,8 @@ def normaltrain(train_loader, test_loader, num_epoch, filename, save):
 
                 # 计算每个batch上的分类的准确率
                 prediction = torch.argmax(output, 1)
-                for (p, l) in zip(prediction, label):
-                    eval_confusion[p, l] += 1
+                for (l, p) in zip(label, prediction):
+                    eval_confusion[l, p] += 1
                 # res = prediction == label
 
                 # 遍历计算每种图片的单体准确率
@@ -198,6 +206,13 @@ def normaltrain(train_loader, test_loader, num_epoch, filename, save):
                 #     label_single = label[label_idx]
                 #     eval_correct[label_single] += res[label_idx].item()
                 #     eval_total[label_single] += 1
+            eval_total_correct = torch.diag(eval_confusion).sum().item()
+            eval_total_samples = eval_confusion.sum().item()
+            eval_accuracy = 100 * eval_total_correct / eval_total_samples
+            eval_class_accuracies = 100 * torch.diag(eval_confusion) / eval_confusion.sum(1)
+            print(f"Epoch {epoch}, Testing Loss: {loss.item()}, Testing Accuracy: {eval_accuracy}%")
+            for i, acc in enumerate(eval_class_accuracies):
+                print(f"Class {i} Testing Accuracy: {acc.item()}%")
             file.write(str(eval_confusion) + '\n')
             # 保存数据
         #     f.write(str(epoch + 1) + ',' + str(train_loss) + ',' + str(eval_loss) + ',')
@@ -218,7 +233,7 @@ def main():
     args = parser.parse_args()
     # 训练集加载器
     train_loader = torch.utils.data.DataLoader(
-        MNISTDataset(train=True, transform=transforms.ToTensor(), mode=DatasetMode.EXCHANGE9, download=args.download),
+        MNISTDataset(train=True, transform=transforms.ToTensor(), mode=DatasetMode.ORIGIN, download=args.download),
         batch_size=64, shuffle=True)
     # 测试集加载器
     test_loader = torch.utils.data.DataLoader(
@@ -226,7 +241,8 @@ def main():
         batch_size=128, shuffle=False)
     
     # 使用普通逻辑进行训练，并将训练数据保存到指定文件中
-    normaltrain(train_loader, test_loader, 10, "MNIST-CNN-AVOID9", True)
+    normaltrain(train_loader, test_loader, 2, "MNIST-CNN-TEST2", True)
 
 if __name__ == '__main__':
     main()
+

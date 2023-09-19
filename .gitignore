@@ -4,3 +4,4 @@ MODEL/
 RESULT/
 __pycache__/
 script.sh
+.vscode/

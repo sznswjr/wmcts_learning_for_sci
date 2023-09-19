@@ -1,0 +1,71 @@
+from typing import Callable, List, Optional, Tuple
+import math
+import warnings
+
+import torch
+from torch import _VF
+from torch._C import _infer_size, _add_docstr
+from torch._torch_docs import reproducibility_notes, tf32_notes
+
+from torch._jit_internal import boolean_dispatch, _overload, BroadcastingList1, BroadcastingList2, BroadcastingList3
+from torch.overrides import (
+    has_torch_function, has_torch_function_unary, has_torch_function_variadic,
+    handle_torch_function)
+from torch.nn import _reduction as _Reduction
+from torch.nn import grad  # noqa: F401
+from torch.nn.modules import utils
+from torch.nn.modules.utils import _single, _pair, _triple, _list_with_default
+
+import torch.nn.functional as F
+
+def custom_cross_entropy(
+    input: torch.Tensor,
+    target: torch.Tensor,
+    weight: Optional[torch.Tensor] = None,
+    reduction: str = "mean",
+    ignore_index: int = -100,
+    label_smoothing: float = 0.0
+) -> torch.Tensor:
+    if weight == None:
+        weight = torch.Tensor.new_ones(input.size(1))
+    weight_2d = weight.unsqueeze(0)  # 首先将其转为 [1, num_classes]
+    weight_2d = weight_2d.expand(input.size(0), -1)  # 然后扩展到 [batch_size, num_classes]
+    # Calculate log probabilities
+    log_prob = F.log_softmax(input, dim=1)
+
+    # Implement label smoothing if required
+    if label_smoothing > 0:
+        n_class = input.size(1)
+        smoothed_targets = torch.full_like(log_prob, fill_value=label_smoothing / (n_class - 1))
+        smoothed_targets.scatter_(1, target.unsqueeze(-1), 1.0 - label_smoothing)
+    else:
+        smoothed_targets = F.one_hot(target, num_classes=input.size(1)).float()
+
+    # loss = torch.sum(-smoothed_targets * log_prob, dim=1)
+
+    # new cross_entropy
+    epsilon = 1e-10 # 这是一个很小的数，用于防止计算log(0)
+    prob = F.softmax(input, dim=1)
+    loss = - smoothed_targets * log_prob - weight_2d * torch.log(1 - prob + epsilon)
+    loss = torch.sum(loss, dim=1)
+
+
+    # Handle weights if provided
+    # if weight is not None:
+    #     loss *= weight[target]
+
+    # Handle ignore_index
+    if ignore_index != -100:
+        mask = (target != ignore_index)
+        loss = loss * mask.float()
+
+    # Apply reduction method
+    if reduction == "mean":
+        return loss.mean()
+    elif reduction == "sum":
+        return loss.sum()
+    elif reduction == "none":
+        return loss
+    else:
+        raise ValueError(f"Unsupported reduction: {reduction}")
+
