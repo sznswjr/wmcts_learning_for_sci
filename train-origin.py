@@ -117,7 +117,7 @@ def normaltrain(train_loader, test_loader, num_epoch, filename, save):
     model.cuda()
     # 定义损失函数
     # criterion = nn.CrossEntropyLoss()
-    weight = torch.tensor([1, 1, 1, 1, 1, 1, 1, 1, 1, 2]).cuda()
+    weight = torch.tensor([1, 1, 1, 1, 1, 3, 3, 3, 3, 3]).cuda()
     criterion = loss_user_define.CrossEntropyLoss(weight=weight)
     # 定义优化器
     optimizer = torch.optim.Adam(model.parameters(), lr=0.0002, betas=(0.5, 0.999))

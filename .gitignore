@@ -1,7 +1,9 @@
 *.docx
-DATASET/
-MODEL/
-RESULT/
+DATASET/*
+MODEL/*
+RESULT/*
 __pycache__/
 script.sh
 .vscode/
+
+!.gitkeep

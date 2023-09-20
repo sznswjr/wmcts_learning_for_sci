@@ -28,6 +28,7 @@ def custom_cross_entropy(
 ) -> torch.Tensor:
     if weight == None:
         weight = torch.Tensor.new_ones(input.size(1))
+    weight = weight / weight.sum() # 归一化
     weight_2d = weight.unsqueeze(0)  # 首先将其转为 [1, num_classes]
     weight_2d = weight_2d.expand(input.size(0), -1)  # 然后扩展到 [batch_size, num_classes]
     # Calculate log probabilities
@@ -44,9 +45,10 @@ def custom_cross_entropy(
     # loss = torch.sum(-smoothed_targets * log_prob, dim=1)
 
     # new cross_entropy
-    epsilon = 1e-10 # 这是一个很小的数，用于防止计算log(0)
+    epsilon = 1e-3
     prob = F.softmax(input, dim=1)
-    loss = - smoothed_targets * log_prob - weight_2d * torch.log(1 - prob + epsilon)
+    adjusted_value = torch.where((1 - prob) > epsilon, 1 - prob, epsilon * torch.ones_like(prob))
+    loss = -smoothed_targets * log_prob + weight_2d * torch.log(adjusted_value)
     loss = torch.sum(loss, dim=1)
 
 
