@@ -54,6 +54,53 @@ class CNNModel(nn.Module):
         
         return F.log_softmax(x, dim=1)
 
+# CNN for CIFAR
+class CNNModel_CIFAR(nn.Module):
+    # 初始化网络结构
+    def __init__(self):
+        super(CNNModel_CIFAR,self).__init__()
+        
+        self.layer1 = nn.Sequential(
+                nn.Conv2d(3,32,kernel_size=5,padding=2),
+                nn.BatchNorm2d(32),
+                nn.ReLU(inplace=True))
+        
+        self.layer2 = nn.Sequential(
+                nn.Conv2d(32,32,kernel_size=5,padding=2),
+                nn.BatchNorm2d(32),
+                nn.ReLU(inplace=True),
+                nn.MaxPool2d(kernel_size=2),
+                nn.Dropout(0.25))
+        
+        self.layer3 = nn.Sequential(
+                nn.Conv2d(32,64,kernel_size=3,padding=1),
+                nn.BatchNorm2d(64),
+                nn.ReLU(inplace=True))
+        
+        self.layer4 = nn.Sequential(
+                nn.Conv2d(64,64,kernel_size=3,padding=1),
+                nn.BatchNorm2d(64),
+                nn.ReLU(inplace=True),
+                nn.MaxPool2d(kernel_size=2,stride=2),
+                nn.Dropout(0.25))
+        
+        self.fc = nn.Sequential(
+                nn.Linear(4096,256),  # 修改这里的输入维度
+                nn.ReLU(inplace=True),
+                nn.Dropout(0.5),
+                nn.Linear(256,10))
+        
+    # 前向传播
+    def forward(self,x):
+        x = self.layer1(x)
+        x = self.layer2(x)
+        x = self.layer3(x)
+        x = self.layer4(x)
+        x = x.view(x.size(0),-1)
+        x = self.fc(x)
+        
+        return F.log_softmax(x, dim=1)
+
 # 定义CNN模型
 class CNNModelCifar10(nn.Module):
     # 初始化网络结构

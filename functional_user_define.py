@@ -48,7 +48,7 @@ def custom_cross_entropy(
     epsilon = 1e-3
     prob = F.softmax(input, dim=1)
     adjusted_value = torch.where((1 - prob) > epsilon, 1 - prob, epsilon * torch.ones_like(prob))
-    loss = -smoothed_targets * log_prob + weight_2d * torch.log(adjusted_value)
+    loss = -smoothed_targets * (log_prob - weight_2d * torch.log(adjusted_value))
     loss = torch.sum(loss, dim=1)
 
 
