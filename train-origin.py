@@ -1,4 +1,6 @@
 # coding=utf-8
+import configparser
+import ast
 import argparse
 from enum import Enum
 
@@ -10,6 +12,9 @@ from torchvision import datasets, transforms
 from models import CNNModel, AlexNet, VGG, CNNModel_CIFAR
 
 import loss_user_define
+
+config = configparser.ConfigParser()
+config.read('config.ini')
 
 # 输出结果目录名
 RESULTDIR = "./RESULT/"
@@ -49,7 +54,19 @@ class CIFAR10Dataset(torch.utils.data.Dataset):
     def __getitem__(self, index):
         return self.dataset[index]
     
+# 根据配置文件初始化神经网络
+def getModelFromConfig():
+    if config.get('Dataset', 'dataset')=="MNIST":
+        return CNNModel()
+    if config.get('Dataset', 'dataset')=="CIFAR":
+        return CNNModel_CIFAR()
+    raise ValueError("No proper model!")
 
+# 根据配置文件获得权重列表
+def getWeightFromConfig():
+    weight_str = config.get('Weight', 'weight')
+    weight = ast.literal_eval(weight_str)
+    return weight
 
 # 保存模型参数
 def savedict(model, filename):
@@ -70,12 +87,12 @@ def confusion_matrix(preds, labels, conf_matrix):
 # 按普通逻辑训练，将训练数据保存到指定文件中
 def normaltrain(train_loader, test_loader, num_epoch, filename, save):
     # 训练模型
-    model = CNNModel_CIFAR()
+    model = getModelFromConfig()
     # 将模型放置在GPU上
     model.cuda()
     # 定义损失函数
     # criterion = nn.CrossEntropyLoss()
-    weight = torch.tensor([1, 1, 1, 1, 5, 3, 3, 1, 1, 5]).cuda()
+    weight = torch.tensor(getWeightFromConfig()).cuda()
     criterion = loss_user_define.CrossEntropyLoss(weight=weight)
     # 定义优化器
     optimizer = torch.optim.Adam(model.parameters(), lr=0.0002, betas=(0.5, 0.999))
@@ -157,33 +174,42 @@ def normaltrain(train_loader, test_loader, num_epoch, filename, save):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Dataset and Download control.")
-    parser.add_argument("--dataset", type=str, choices=["MNIST", "CIFAR"], default="MNIST", help="Dataset to use (MNIST/CIFAR).")
-    parser.add_argument("--download", action="store_true", help="If set, the dataset will be downloaded.")
+    # parser = argparse.ArgumentParser(description="Dataset and Download control.")
+    # parser.add_argument("--dataset", type=str, choices=["MNIST", "CIFAR"], default="MNIST", help="Dataset to use (MNIST/CIFAR).")
+    # parser.add_argument("--download", action="store_true", help="If set, the dataset will be downloaded.")
 
-    args = parser.parse_args()
+    # args = parser.parse_args()
 
-    if args.dataset == "MNIST":
+
+    dataset_type = config.get('Dataset', 'dataset')
+    download = config.getboolean('Dataset', 'download')
+    epoch = config.getint('Training', 'num_epochs')
+
+
+    if dataset_type == "MNIST":
         # 训练集加载器
         train_loader = torch.utils.data.DataLoader(
-            MNISTDataset(train=True, transform=transforms.ToTensor(), download=args.download),
+            MNISTDataset(train=True, transform=transforms.ToTensor(), download=download),
             batch_size=64, shuffle=True)
         # 测试集加载器
         test_loader = torch.utils.data.DataLoader(
-            MNISTDataset(train=False, transform=transforms.ToTensor(), download=args.download),
+            MNISTDataset(train=False, transform=transforms.ToTensor(), download=download),
             batch_size=128, shuffle=False)
-    elif args.dataset == "CIFAR":
+    elif dataset_type == "CIFAR":
         # 训练集加载器
         train_loader = torch.utils.data.DataLoader(
-            CIFAR10Dataset(train=True, transform=realtransform, download=args.download),
+            CIFAR10Dataset(train=True, transform=realtransform, download=download),
             batch_size=64, shuffle=True)
         # 测试集加载器
         test_loader = torch.utils.data.DataLoader(
-            CIFAR10Dataset(train=False, transform=realtransform, download=args.download),
+            CIFAR10Dataset(train=False, transform=realtransform, download=download),
             batch_size=128, shuffle=False)
+    else:
+        print("Unsurported dataset!")
+        return
     
     # 使用普通逻辑进行训练，并将训练数据保存到指定文件中
-    normaltrain(train_loader, test_loader, 2, f"{args.dataset}-CNN-TEST2", True)
+    normaltrain(train_loader, test_loader, epoch, f"{dataset_type}-CNN-TEST2", True)
 
 if __name__ == '__main__':
     main()
