@@ -13,8 +13,16 @@ from models import CNNModel, AlexNet, VGG, CNNModel_CIFAR
 
 import loss_user_define
 
+# 创建解析器
+parser = argparse.ArgumentParser(description="启动训练脚本并读取配置文件")
+parser.add_argument('--config', default='config.ini', help='配置文件的路径')
+
+# 解析参数
+args = parser.parse_args()
+
+# 读取配置文件
 config = configparser.ConfigParser()
-config.read('config.ini')
+config.read(args.config)
 
 # 输出结果目录名
 RESULTDIR = "./RESULT/"
@@ -93,11 +101,14 @@ def normaltrain(train_loader, test_loader, num_epoch, filename, save):
     # 定义损失函数
     # criterion = nn.CrossEntropyLoss()
     weight = torch.tensor(getWeightFromConfig()).cuda()
-    criterion = loss_user_define.CrossEntropyLoss(weight=weight)
+    if config.getboolean('LOSS', 'ifopt'):
+        criterion = loss_user_define.CrossEntropyLoss(weight=weight)
+    else:
+        criterion = nn.CrossEntropyLoss()
     # 定义优化器
     optimizer = torch.optim.Adam(model.parameters(), lr=0.0002, betas=(0.5, 0.999))
     # 打开数据保存文件
-    with open(RESULTDIR + filename + '.txt', 'a+', encoding='utf-8') as file:
+    with open(RESULTDIR + filename + '.txt', 'w', encoding='utf-8') as file:
         # 开始训练
         for epoch in range(num_epoch):
             file.write('Epoch ' + str(epoch) + '\n')
@@ -184,6 +195,7 @@ def main():
     dataset_type = config.get('Dataset', 'dataset')
     download = config.getboolean('Dataset', 'download')
     epoch = config.getint('Training', 'num_epochs')
+    filename = config.get('Result', 'filename')
 
 
     if dataset_type == "MNIST":
@@ -209,7 +221,7 @@ def main():
         return
     
     # 使用普通逻辑进行训练，并将训练数据保存到指定文件中
-    normaltrain(train_loader, test_loader, epoch, f"{dataset_type}-CNN-TEST2", True)
+    normaltrain(train_loader, test_loader, epoch, filename, True)
 
 if __name__ == '__main__':
     main()

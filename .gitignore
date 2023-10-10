@@ -1,4 +1,5 @@
 *.docx
+TMP/*
 DATASET/*
 MODEL/*
 RESULT/*
