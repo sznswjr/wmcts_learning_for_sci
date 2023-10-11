@@ -9,7 +9,7 @@ import torch.nn as nn
 
 from torch.autograd import Variable
 from torchvision import datasets, transforms
-from models import CNNModel, AlexNet, VGG, CNNModel_CIFAR
+from models import CNNModel, AlexNet, VGG16, CNNModel_CIFAR
 
 import loss_user_define
 
@@ -64,11 +64,15 @@ class CIFAR10Dataset(torch.utils.data.Dataset):
     
 # 根据配置文件初始化神经网络
 def getModelFromConfig():
-    if config.get('Dataset', 'dataset')=="MNIST":
+    print("Using model " + config.get('MODEL', 'model'))
+    if config.get('Dataset', 'dataset')=="MNIST" and config.get('MODEL', 'model')=="CNN":
         return CNNModel()
-    if config.get('Dataset', 'dataset')=="CIFAR":
+    if config.get('Dataset', 'dataset')=="CIFAR" and config.get('MODEL', 'model')=="CNN":
         return CNNModel_CIFAR()
+    if config.get('MODEL', 'model')=="VGG16":
+        return VGG16()
     raise ValueError("No proper model!")
+
 
 # 根据配置文件获得权重列表
 def getWeightFromConfig():
