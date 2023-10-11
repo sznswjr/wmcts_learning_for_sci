@@ -4,7 +4,10 @@ import re
 import matplotlib.pyplot as plt
 
 
-FILENAME = "./RESULT/CIFAR-CNN-CLASS-0.txt"
+FILENAME = "./RESULT/MNIST-CNN-CLASS-0.txt"
+OPT_FILENAME = "./RESULT/MNIST-CNN-CLASS-0.txt"
+ORIGIN_FILENAME = "./RESULT/MNIST-CNN-ORIGIN.txt"
+
 
 FIGDIR = "./FIGURE/"
 
@@ -69,6 +72,14 @@ def getConfusionMatrix(content):
     # for mat in ConfusionMatrixListO:
     #     ConfusionMatrixList.append(reverseM(mat))
     return ConfusionMatrixListO
+
+# 从文件获得测试混淆矩阵列表
+def getConfusionMatrixListFromFile(filename):
+    with open(filename, "r") as f:
+        content = f.read()
+        epochs = [x for x in re.split(r'Epoch \d+', content) if x != '']
+
+    return getConfusionMatrixList(epochs)
 
 
 # 获得最佳准确率矩阵索引
@@ -137,6 +148,7 @@ def plot_recalls_over_epochs(confusionMatrixList, class_index, filename):
     plt.savefig(filename)
     plt.close()
 
+# 绘制所有类的recall
 def drawRecalls(confusionMatrixList, dirName):
     if not os.path.exists(FIGDIR + dirName):
         os.makedirs(FIGDIR + dirName)
@@ -144,31 +156,54 @@ def drawRecalls(confusionMatrixList, dirName):
     for class_index in range(len(confusionMatrixList[0])):
         plot_recalls_over_epochs(confusionMatrixList, class_index, FIGDIR + dirName + f'/Recall-{class_index}')
 
-def main():
-    with open(FILENAME, "r") as f:
-        content = f.read()
-        epochs = [x for x in re.split(r'Epoch \d+', content) if x != '']
+# 比较损失函数优化后和原损失函数单一类召回率
+def compareSingleRecallOfTwoLoss(origin_filename, opt_filename, class_index=None):
+    if class_index is None:
+        class_index = int(opt_filename.split('/')[-1].split('.')[0][-1])
 
-    confusionMatrixList = getConfusionMatrixList(epochs)
+    dirName = "compare"
+    if not os.path.exists(FIGDIR + dirName):
+        os.makedirs(FIGDIR + dirName)
+
+    origin_confusionMatrixList = getConfusionMatrixListFromFile(origin_filename)
+    opt_confusionMatrixList = getConfusionMatrixListFromFile(opt_filename)
+
+    origin_recalls = [calculate_recall(matrix)[class_index] for matrix in origin_confusionMatrixList]
+    opt_recalls = [calculate_recall(matrix)[class_index] for matrix in opt_confusionMatrixList]
+    epochs = range(1, len(origin_recalls) + 1)
+
+    plt.plot(epochs, origin_recalls, label='origin', marker='o')
+    plt.plot(epochs, opt_recalls, label='optmized', marker='x')
+    plt.xlabel('Epoch')
+    plt.ylabel('Recall')
+    plt.title(f'Comparison of class {class_index} Recall over Epochs')
+
+    # 显示图例并设置其位置
+    plt.legend()  # 设置图例在右上角
+    # 可选参数loc='upper right'，可以使用其他的位置如 'upper left', 'lower right', 'lower left', 'center', 等
+    plt.grid(True) # 添加网格
+    plt.tight_layout() # 避免图形的标题和轴标签相互重叠
+
+    plt.savefig(FIGDIR + dirName + "/COMPARE-" + opt_filename.split('/')[-1].split('.')[0])
+    plt.close()
+    
+
+def printInfo(confusionMatrixList):
     accList = getAccList(confusionMatrixList)
-
-
     print(accList)
 
     # 准确率最高轮数
     bestepoch_index = accList.index(max(accList))
-
     print("Best accuracy epoch: ", bestepoch_index, ".\dAccracy: ", accList[bestepoch_index])
-
     # 最后一轮
-    print("Last accuracy epoch: ", len(epochs) - 1, ".\dAccracy: ", accList[-1])
+    print("Last accuracy epoch: ", len(confusionMatrixList) - 1, ".\dAccracy: ", accList[-1])
 
-    # 绘图
-    plt.plot(accList, marker='o')
-    plt.savefig(FIGDIR + FILENAME.split('/')[-1].split('.')[0] + ".png")
-    plt.close()
 
-    drawRecalls(confusionMatrixList, FILENAME.split('/')[-1].split('.')[0])
+def main():
+    confusionMatrixList = getConfusionMatrixListFromFile(FILENAME)
+    printInfo(confusionMatrixList)
+    # drawRecalls(confusionMatrixList, FILENAME.split('/')[-1].split('.')[0])
+    compareSingleRecallOfTwoLoss(ORIGIN_FILENAME, OPT_FILENAME)
 
 
 if __name__ == "__main__":
