@@ -1,4 +1,6 @@
 # coding=utf-8
+import time
+from datetime import datetime
 import configparser
 import ast
 import argparse
@@ -97,7 +99,7 @@ def confusion_matrix(preds, labels, conf_matrix):
 
 
 # 按普通逻辑训练，将训练数据保存到指定文件中
-def normaltrain(train_loader, test_loader, num_epoch, filename, save):
+def normaltrain(train_loader, test_loader, num_epoch, filename, save, learning_rate=0.0002):
     # 训练模型
     model = getModelFromConfig()
     # 将模型放置在GPU上
@@ -106,11 +108,12 @@ def normaltrain(train_loader, test_loader, num_epoch, filename, save):
     # criterion = nn.CrossEntropyLoss()
     weight = torch.tensor(getWeightFromConfig()).cuda()
     if config.getboolean('LOSS', 'ifopt'):
-        criterion = loss_user_define.CrossEntropyLoss(weight=weight)
+        epsilon = float(config.get('LOSS', 'epsilon'))
+        criterion = loss_user_define.CrossEntropyLoss(weight=weight, epsilon=epsilon)
     else:
         criterion = nn.CrossEntropyLoss()
     # 定义优化器
-    optimizer = torch.optim.Adam(model.parameters(), lr=0.0002, betas=(0.5, 0.999))
+    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate, betas=(0.5, 0.999))
     # 打开数据保存文件
     with open(RESULTDIR + filename + '.txt', 'w', encoding='utf-8') as file:
         # 开始训练
@@ -200,6 +203,7 @@ def main():
     download = config.getboolean('Dataset', 'download')
     epoch = config.getint('Training', 'num_epochs')
     filename = config.get('Result', 'filename')
+    lr = config.getfloat('Training', 'learning_rate')
 
 
     if dataset_type == "MNIST":
@@ -224,8 +228,18 @@ def main():
         print("Unsurported dataset!")
         return
     
+     # 记录并打印训练开始的时间戳
+    start_time = time.time()
+    print(f"Training started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    
     # 使用普通逻辑进行训练，并将训练数据保存到指定文件中
-    normaltrain(train_loader, test_loader, epoch, filename, True)
+    normaltrain(train_loader, test_loader, epoch, filename, True, lr)
 
+    # 记录并打印训练结束的时间戳
+    end_time = time.time()
+    elapsed_time = end_time - start_time
+    print(f"Training ended at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print(f"Training completed in {elapsed_time:.2f} seconds.")
+    
 if __name__ == '__main__':
     main()

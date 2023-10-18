@@ -24,7 +24,8 @@ def custom_cross_entropy(
     weight: Optional[torch.Tensor] = None,
     reduction: str = "mean",
     ignore_index: int = -100,
-    label_smoothing: float = 0.0
+    label_smoothing: float = 0.0,
+    epsilon: float = 1e-3
 ) -> torch.Tensor:
     if weight == None:
         weight = torch.Tensor.new_ones(input.size(1))
@@ -45,7 +46,7 @@ def custom_cross_entropy(
     # loss = torch.sum(-smoothed_targets * log_prob, dim=1)
 
     # new cross_entropy
-    epsilon = 1e-3
+    # epsilon = epsilon
     prob = F.softmax(input, dim=1)
     adjusted_value = torch.where((1 - prob) > epsilon, 1 - prob, epsilon * torch.ones_like(prob))
     loss = -smoothed_targets * (log_prob - weight_2d * torch.log(adjusted_value))

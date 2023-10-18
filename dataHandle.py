@@ -5,8 +5,8 @@ import matplotlib.pyplot as plt
 
 
 FILENAME = "./RESULT/CIFAR-CNN-CLASS-3.txt"
-OPT_FILENAME = "./RESULT/CIFAR-CNN-CLASS-3.txt"
-ORIGIN_FILENAME = "./RESULT/CIFAR-CNN-ORIGIN.txt"
+OPT_FILENAME = "./RESULT/CIFAR-VGG16-CLASS-2.txt"
+ORIGIN_FILENAME = "./RESULT/CIFAR-VGG16-ORIGIN.txt"
 
 
 FIGDIR = "./FIGURE/"
@@ -213,7 +213,7 @@ def compareAccuracyOfTwoLoss(origin_filename, opt_filename):
     plt.grid(True) # 添加网格
     plt.tight_layout() # 避免图形的标题和轴标签相互重叠
 
-    plt.savefig(FIGDIR + dirName + "/COMPARE-ALL-ACCURACY" + opt_filename.split('/')[-1].split('.')[0])
+    plt.savefig(FIGDIR + dirName + "/COMPARE-ALL-ACCURACY-" + opt_filename.split('/')[-1].split('.')[0])
     plt.close()
 
 

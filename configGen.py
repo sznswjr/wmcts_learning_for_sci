@@ -1,7 +1,9 @@
 import os
 
-DATASET = "MNIST"
-MODEL = "CNN"
+DATASET = "CIFAR"
+MODEL = "VGG16"
+LR = "0.00002"
+EPSILON = "1e-2"
 
 # 创建目录
 if not os.path.exists("CONFIG/" + DATASET + "_" + MODEL):
@@ -16,26 +18,41 @@ download = False
 model = {model}
 
 [LOSS]
-ifopt = True
+ifopt = {ifopt}
+epsilon = {epsilon}
 
 [Weight]
 weight = [{weight}]
 
 [Training]
 num_epochs = 100
+learning_rate = {lr}
 
 [Result]
-filename = {dataset}-{model}-CLASS-{index}
+filename = {filename}
 '''
 
 # 针对每一个类别生成相应的配置文件
 for i in range(10):
     weight = ['1'] * 10
     weight[i] = '5'
-    config_content = template.format(weight=','.join(weight), index=i, model=MODEL, dataset = DATASET)
+    config_content = template.format(weight=','.join(weight), filename=DATASET+"-"+MODEL+"-CLASS-"+str(i), model=MODEL, dataset = DATASET, lr = LR, ifopt = "True", epsilon = EPSILON)
 
     # 保存到文件
     with open(f"CONFIG/" + DATASET + "_" +  MODEL + f"/class{i}.ini", "w") as f:
         f.write(config_content)
+
+
+# 写入origin配置文件
+config_content = template.format(weight="1,1,1,1,1,1,1,1,1,1", filename=DATASET+"-"+MODEL+"-ORIGIN", model=MODEL, dataset = DATASET, lr = LR, ifopt = "False", epsilon = EPSILON)
+with open(f"CONFIG/" + DATASET + "_" +  MODEL + f"/origin.ini", "w") as f:
+    f.write(config_content)
+
+
+# 写入same配置文件
+config_content = template.format(weight="1,1,1,1,1,1,1,1,1,1", filename=DATASET+"-"+MODEL+"-SAME", model=MODEL, dataset = DATASET, lr = LR, ifopt = "True", epsilon = EPSILON)
+with open(f"CONFIG/" + DATASET + "_" +  MODEL + f"/same.ini", "w") as f:
+    f.write(config_content)
+
 
 print("All configuration files have been generated!")
