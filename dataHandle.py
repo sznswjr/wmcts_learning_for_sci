@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 
 
 FILENAME = "./RESULT/CIFAR-CNN-CLASS-3.txt"
-OPT_FILENAME = "./RESULT/CIFAR-VGG16-CLASS-2.txt"
+OPT_FILENAME = "./RESULT/CIFAR-VGG16-CLASS-0.txt"
 ORIGIN_FILENAME = "./RESULT/CIFAR-VGG16-ORIGIN.txt"
 
 
@@ -77,7 +77,7 @@ def getConfusionMatrix(content):
 def getConfusionMatrixListFromFile(filename):
     with open(filename, "r") as f:
         content = f.read()
-        epochs = [x for x in re.split(r'Epoch \d+', content) if x != '']
+        epochs = [x for x in re.split(r'Epoch \d+', content)[1:] if x != '']
 
     return getConfusionMatrixList(epochs)
 

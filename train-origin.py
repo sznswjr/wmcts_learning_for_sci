@@ -8,6 +8,7 @@ from enum import Enum
 
 import torch
 import torch.nn as nn
+from sklearn.metrics import roc_curve, auc
 
 from torch.autograd import Variable
 from torchvision import datasets, transforms
@@ -116,6 +117,16 @@ def normaltrain(train_loader, test_loader, num_epoch, filename, save, learning_r
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate, betas=(0.5, 0.999))
     # 打开数据保存文件
     with open(RESULTDIR + filename + '.txt', 'w', encoding='utf-8') as file:
+         # Write training configurations to the file
+        config_strings = [
+            f"Model: {config.get('MODEL', 'model')}",
+            f"Dataset: {config.get('Dataset', 'dataset')}",
+            f"Learning Rate: {learning_rate}",
+            f"Epsilon: {config.get('LOSS', 'epsilon') if config.getboolean('LOSS', 'ifopt') else 'N/A'}",
+            f"Weight: {getWeightFromConfig()}"
+        ]
+        file.write("\n".join(config_strings) + "\n\n")
+
         # 开始训练
         for epoch in range(num_epoch):
             file.write('Epoch ' + str(epoch) + '\n')

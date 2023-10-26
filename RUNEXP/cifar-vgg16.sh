@@ -1,3 +1,4 @@
+python train-origin.py --config ./CONFIG/CIFAR_VGG16/origin.ini
 python train-origin.py --config ./CONFIG/CIFAR_VGG16/class0.ini
 python train-origin.py --config ./CONFIG/CIFAR_VGG16/class1.ini
 python train-origin.py --config ./CONFIG/CIFAR_VGG16/class2.ini
@@ -9,4 +10,3 @@ python train-origin.py --config ./CONFIG/CIFAR_VGG16/class7.ini
 python train-origin.py --config ./CONFIG/CIFAR_VGG16/class8.ini
 python train-origin.py --config ./CONFIG/CIFAR_VGG16/class9.ini
 python train-origin.py --config ./CONFIG/CIFAR_VGG16/same.ini
-python train-origin.py --config ./CONFIG/CIFAR_VGG16/origin.ini
