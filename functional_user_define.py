@@ -72,3 +72,36 @@ def custom_cross_entropy(
     else:
         raise ValueError(f"Unsupported reduction: {reduction}")
 
+
+def sosr_loss(
+    input: torch.Tensor,       # raw predictions, shape: [batch_size, num_classes]
+    target: torch.Tensor,      # true labels, shape: [batch_size]
+    cost_matrix: torch.Tensor,           # cost values, shape: [batch_size, num_classes]
+    reduction: str = "mean"
+) -> torch.Tensor:
+    
+    log_prob = F.log_softmax(input, dim=1)
+    predicted_class = torch.argmax(log_prob, dim=1)
+    match = (predicted_class == target).int()   # 1 for matches, 0 for non-matches
+    z = 2 * match - 1
+
+    rk_xn = F.softmax(input, dim=1)
+
+    cnk = cost_matrix[target]
+
+    inner_expr = z * (rk_xn - cnk)
+
+    delta = torch.log(1 + torch.exp(inner_expr))
+    
+    # Compute the SOSR loss
+    loss = delta.sum(dim=1)
+
+    # Apply reduction method
+    if reduction == "mean":
+        return loss.mean()
+    elif reduction == "sum":
+        return loss.sum()
+    elif reduction == "none":
+        return loss
+    else:
+        raise ValueError(f"Unsupported reduction: {reduction}")
