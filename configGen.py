@@ -1,9 +1,9 @@
 import os
 
 DATASET = "CIFAR"
-MODEL = "VGG16"
-LR = "0.00002"
-EPSILON = "1e-4"
+MODEL = "CNN"
+LR = "0.0002"
+EPSILON = "1e-3"
 EPOCHS = "500"
 
 # 创建目录
@@ -36,7 +36,7 @@ filename = {filename}
 # 针对每一个类别生成相应的配置文件
 for i in range(10):
     weight = ['1'] * 10
-    weight[i] = '50'
+    weight[i] = '5'
     config_content = template.format(weight=','.join(weight), filename=DATASET+"-"+MODEL+"-CLASS-"+str(i), model=MODEL, dataset = DATASET, lr = LR, ifopt = "True", epsilon = EPSILON, epochs = EPOCHS)
 
     # 保存到文件
