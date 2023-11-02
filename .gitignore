@@ -4,6 +4,7 @@ TMP/*
 DATASET/*
 MODEL/*
 RESULT/*
+CONFIG/*
 __pycache__/
 script.sh
 .vscode/

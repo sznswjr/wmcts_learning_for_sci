@@ -76,20 +76,43 @@ def custom_cross_entropy(
 def sosr_loss(
     input: torch.Tensor,       # raw predictions, shape: [batch_size, num_classes]
     target: torch.Tensor,      # true labels, shape: [batch_size]
-    cost_matrix: torch.Tensor,           # cost values, shape: [batch_size, num_classes]
-    reduction: str = "mean"
+    reduction: str = "mean",
+    weight: Optional[torch.Tensor] = None
 ) -> torch.Tensor:
     
+    device = input.device  # 获取input的设备
+
+    if weight == None:
+        weight = torch.Tensor.new_ones(input.size(1))
+    weight = weight / weight.sum() # 归一化
+    
+    # 获取batch_size和num_classes
+    batch_size = target.size(0)
+    num_classes = weight.size(0)
+
+     # 初始化代价矩阵c为全1的矩阵
+    c = torch.ones((batch_size, num_classes), device=device)
+    c_softmax = F.log_softmax(c, dim=1)
+    
+    # 用广播机制计算代价矩阵c中的每个元素
+    for i in range(batch_size):
+        class_idx = target[i].item()
+        ratio = weight[class_idx] / weight
+        c[i] = torch.where(ratio > 1, ratio, c[i])
+        c[i, class_idx] = 0  # 将target对应的分类的代价设为0
+    
+    # softmax后的input
     log_prob = F.log_softmax(input, dim=1)
-    predicted_class = torch.argmax(log_prob, dim=1)
-    match = (predicted_class == target).int()   # 1 for matches, 0 for non-matches
-    z = 2 * match - 1
 
-    rk_xn = F.softmax(input, dim=1)
 
-    cnk = cost_matrix[target]
+    # 创建一个形状为 [batch_size, num_classes] 的全为 -1 的张量
+    z = torch.full_like(input, -1, device=device)
 
-    inner_expr = z * (rk_xn - cnk)
+    # 使用 target 中的索引将 match 中相应的位置设为 1
+    batch_indices = torch.arange(z.size(0))
+    z[batch_indices, target] = 1
+
+    inner_expr = z * (log_prob - c_softmax)
 
     delta = torch.log(1 + torch.exp(inner_expr))
     

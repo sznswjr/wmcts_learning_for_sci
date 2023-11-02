@@ -15,6 +15,7 @@ from torchvision import datasets, transforms
 from models import CNNModel, AlexNet, VGG16, CNNModel_CIFAR
 
 import loss_user_define
+import os
 
 # 创建解析器
 parser = argparse.ArgumentParser(description="启动训练脚本并读取配置文件")
@@ -100,25 +101,29 @@ def confusion_matrix(preds, labels, conf_matrix):
 
 
 # 按普通逻辑训练，将训练数据保存到指定文件中
-def normaltrain(train_loader, test_loader, num_epoch, filename, save, learning_rate=0.0002):
+def normaltrain(train_loader, test_loader, num_epoch, resultDir, filename, save, learning_rate=0.0002):
     # 训练模型
     model = getModelFromConfig()
     # 将模型放置在GPU上
     model.cuda()
-    # 定义损失函数
-    # criterion = nn.CrossEntropyLoss()
+
+    # 根据config定义损失函数
     weight = torch.tensor(getWeightFromConfig()).cuda()
-    if config.getboolean('LOSS', 'ifopt'):
+    if config.get('METHOD', 'method')=='SOSR':
+        criterion = loss_user_define.SOSRLoss(weight=weight)
+    elif config.getboolean('LOSS', 'ifopt'):
         epsilon = float(config.get('LOSS', 'epsilon'))
         criterion = loss_user_define.CrossEntropyLoss(weight=weight, epsilon=epsilon)
     else:
         criterion = nn.CrossEntropyLoss()
+
     # 定义优化器
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate, betas=(0.5, 0.999))
     # 打开数据保存文件
-    with open(RESULTDIR + filename + '.txt', 'w', encoding='utf-8') as file:
+    with open(resultDir + '/' + filename + '.txt', 'w', encoding='utf-8') as file:
          # Write training configurations to the file
         config_strings = [
+            f"Method: {config.get('METHOD', 'method')}",
             f"Model: {config.get('MODEL', 'model')}",
             f"Dataset: {config.get('Dataset', 'dataset')}",
             f"Learning Rate: {learning_rate}",
@@ -154,7 +159,10 @@ def normaltrain(train_loader, test_loader, num_epoch, filename, save, learning_r
                 optimizer.step()
 
                 # 计算每个batch上的分类的准确率
-                prediction = torch.argmax(output, 1)
+                if config.get('METHOD', 'method')=='SOSR':
+                    prediction = torch.argmin(output, 1)
+                else:
+                    prediction = torch.argmax(output, 1)
                 # res = prediction == label
                 for (l, p) in zip(label, prediction):
                     train_confusion[l, p] += 1
@@ -184,7 +192,10 @@ def normaltrain(train_loader, test_loader, num_epoch, filename, save, learning_r
                 # eval_loss += loss.item()
 
                 # 计算每个batch上的分类的准确率
-                prediction = torch.argmax(output, 1)
+                if config.get('METHOD', 'method')=='SOSR':
+                    prediction = torch.argmin(output, 1)
+                else:
+                    prediction = torch.argmax(output, 1)
                 for (l, p) in zip(label, prediction):
                     eval_confusion[l, p] += 1
                 # res = prediction == label
@@ -201,6 +212,19 @@ def normaltrain(train_loader, test_loader, num_epoch, filename, save, learning_r
         if save:
             savedict(model, filename)
 
+def getResultDir():
+    method = config.get('METHOD', 'method')
+    dataset = config.get('Dataset', 'dataset')
+    model = config.get('MODEL', 'model')
+    # 获取当前日期
+    now = datetime.now()
+    # 格式化日期为"月份+天"的四位数字
+    formatted_date = now.strftime("%m%d")
+    if not os.path.exists(RESULTDIR + method + "_" + dataset + "_" + model + "_" + formatted_date):
+        os.makedirs(RESULTDIR + method + "_" + dataset + "_" + model + "_" + formatted_date)
+    return RESULTDIR + method + "_" + dataset + "_" + model + "_" + formatted_date
+
+
 
 def main():
     # parser = argparse.ArgumentParser(description="Dataset and Download control.")
@@ -215,6 +239,8 @@ def main():
     epoch = config.getint('Training', 'num_epochs')
     filename = config.get('Result', 'filename')
     lr = config.getfloat('Training', 'learning_rate')
+
+    resultDir = getResultDir()
 
 
     if dataset_type == "MNIST":
@@ -244,7 +270,7 @@ def main():
     print(f"Training started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     
     # 使用普通逻辑进行训练，并将训练数据保存到指定文件中
-    normaltrain(train_loader, test_loader, epoch, filename, True, lr)
+    normaltrain(train_loader, test_loader, epoch, resultDir, filename, True, lr)
 
     # 记录并打印训练结束的时间戳
     end_time = time.time()
