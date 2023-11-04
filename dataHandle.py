@@ -2,11 +2,14 @@ import os
 import numpy as np
 import re
 import matplotlib.pyplot as plt
+from datetime import datetime
 
 
 FILENAME = "./RESULT/CIFAR-CNN-CLASS-3.txt"
-OPT_FILENAME = "./RESULT/CIFAR-VGG16-CLASS-9.txt"
-ORIGIN_FILENAME = "./RESULT/CIFAR-VGG16-ORIGIN.txt"
+# OPT_FILENAME = "./RESULT/SOSR_CIFAR_CNN_1102/CIFAR-CNN-CLASS-9.txt"
+# ORIGIN_FILENAME = "./RESULT/SOSR_CIFAR_CNN_1102/CIFAR-CNN-ORIGIN.txt"
+OPT_FILENAME = "./RESULT/old/CIFAR-CNN-CLASS-9.txt"
+ORIGIN_FILENAME = "./RESULT/old/CIFAR-CNN-ORIGIN.txt"
 
 
 FIGDIR = "./FIGURE/"
@@ -157,11 +160,10 @@ def drawRecalls(confusionMatrixList, dirName):
         plot_recalls_over_epochs(confusionMatrixList, class_index, FIGDIR + dirName + f'/Recall-{class_index}')
 
 # 比较损失函数优化后和原损失函数单一类召回率
-def compareSingleRecallOfTwoLoss(origin_filename, opt_filename, class_index=None):
+def compareSingleRecallOfTwoLoss(origin_filename, opt_filename, dirName, class_index=None):
     if class_index is None:
         class_index = int(opt_filename.split('/')[-1].split('.')[0][-1])
 
-    dirName = "compare"
     if not os.path.exists(FIGDIR + dirName):
         os.makedirs(FIGDIR + dirName)
 
@@ -172,8 +174,8 @@ def compareSingleRecallOfTwoLoss(origin_filename, opt_filename, class_index=None
     opt_recalls = [calculate_recall(matrix)[class_index] for matrix in opt_confusionMatrixList]
     epochs = range(1, len(origin_recalls) + 1)
 
-    plt.plot(epochs, origin_recalls, label='origin', marker='o')
-    plt.plot(epochs, opt_recalls, label='optmized', marker='x')
+    plt.plot(epochs, origin_recalls, label='origin', marker='o', linestyle='none')
+    plt.plot(epochs, opt_recalls, label='optmized', marker='x', linestyle='none')
     plt.xlabel('Epoch')
     plt.ylabel('Recall')
     plt.title(f'Comparison of class {class_index} Recall over Epochs')
@@ -186,11 +188,42 @@ def compareSingleRecallOfTwoLoss(origin_filename, opt_filename, class_index=None
 
     plt.savefig(FIGDIR + dirName + "/COMPARE-" + opt_filename.split('/')[-1].split('.')[0])
     plt.close()
+
+# 比较优化后分类和原始算法该分类准确率变化
+def compareDifferenceOfSingleRecall(origin_filename, opt_filename, dirName, class_index=None):
+    if class_index is None:
+        class_index = int(opt_filename.split('/')[-1].split('.')[0][-1])
+
+    if not os.path.exists(FIGDIR + dirName):
+        os.makedirs(FIGDIR + dirName)
+
+    origin_confusionMatrixList = getConfusionMatrixListFromFile(origin_filename)
+    opt_confusionMatrixList = getConfusionMatrixListFromFile(opt_filename)
+
+    origin_recalls = [calculate_recall(matrix)[class_index] for matrix in origin_confusionMatrixList]
+    opt_recalls = [calculate_recall(matrix)[class_index] for matrix in opt_confusionMatrixList]
+    difference_recalls = np.array(opt_recalls) - np.array(origin_recalls)
+    epochs = range(1, len(origin_recalls) + 1)
+
+    # 对每个点进行判断并绘制
+    for i, val in enumerate(difference_recalls):
+        color = 'b' if val > 0 else 'r'
+        plt.plot(epochs[i], val, marker='o', color=color, linestyle='none', markersize=3)
+    plt.xlabel('Epoch')
+    plt.ylabel('Difference of Recall')
+    plt.title(f'Difference of class {class_index} Recall optimized over Epochs')
+
+    plt.grid(True) # 添加网格
+    plt.tight_layout() # 避免图形的标题和轴标签相互重叠
+
+    plt.savefig(FIGDIR + dirName + "/DIFFERENCE-" + opt_filename.split('/')[-1].split('.')[0])
+    plt.close()
+
+
     
 
 # 比较损失函数优化前后全局准确率
-def compareAccuracyOfTwoLoss(origin_filename, opt_filename):
-    dirName = "compare"
+def compareAccuracyOfTwoLoss(origin_filename, opt_filename, dirName):
     if not os.path.exists(FIGDIR + dirName):
         os.makedirs(FIGDIR + dirName)
     
@@ -201,8 +234,8 @@ def compareAccuracyOfTwoLoss(origin_filename, opt_filename):
     opt_acclist = getAccList(opt_confusionMatrixList)
     epochs = range(1, len(origin_acclist) + 1)
 
-    plt.plot(epochs, origin_acclist, label='origin', marker='o')
-    plt.plot(epochs, opt_acclist, label='optmized', marker='x')
+    plt.plot(epochs, origin_acclist, label='origin', marker='o', linestyle='none')
+    plt.plot(epochs, opt_acclist, label='optmized', marker='x', linestyle='none')
     plt.xlabel('Epoch')
     plt.ylabel('Accuracy')
     plt.title(f'Comparison of optimized or not accuracy over Epochs')
@@ -233,8 +266,15 @@ def main():
     # confusionMatrixList = getConfusionMatrixListFromFile(FILENAME)
     # printInfo(confusionMatrixList)
     # drawRecalls(confusionMatrixList, FILENAME.split('/')[-1].split('.')[0])
-    compareSingleRecallOfTwoLoss(ORIGIN_FILENAME, OPT_FILENAME)
-    compareAccuracyOfTwoLoss(ORIGIN_FILENAME, OPT_FILENAME)
+    # 获取当前日期
+    now = datetime.now()
+    # 格式化日期为"月份+天"的四位数字
+    formatted_date = now.strftime("%m%d")
+    dirName = formatted_date + "_WMCTS"
+
+    compareSingleRecallOfTwoLoss(ORIGIN_FILENAME, OPT_FILENAME, dirName)
+    compareAccuracyOfTwoLoss(ORIGIN_FILENAME, OPT_FILENAME, dirName)
+    compareDifferenceOfSingleRecall(ORIGIN_FILENAME, OPT_FILENAME, dirName)
 
 
 if __name__ == "__main__":

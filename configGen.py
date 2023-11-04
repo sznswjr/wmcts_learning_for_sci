@@ -1,9 +1,9 @@
 import os
 
-# METHOD = "WMCTS"
-METHOD = "SOSR"
+METHOD = "WMCTS"
+# METHOD = "SOSR"
 
-DATASET = "CIFAR"
+DATASET = "MNIST"
 MODEL = "CNN"
 LR = "0.0002"
 EPSILON = "1e-3"
