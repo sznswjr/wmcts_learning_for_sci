@@ -25,11 +25,13 @@ def custom_cross_entropy(
     reduction: str = "mean",
     ignore_index: int = -100,
     label_smoothing: float = 0.0,
-    epsilon: float = 1e-3
+    epsilon: float = 1e-3,
+    delta: float = 1.0
 ) -> torch.Tensor:
     if weight == None:
         weight = torch.Tensor.new_ones(input.size(1))
     weight = weight / weight.sum() # 归一化
+    weight = weight * delta # 乘以修正值
     weight_2d = weight.unsqueeze(0)  # 首先将其转为 [1, num_classes]
     weight_2d = weight_2d.expand(input.size(0), -1)  # 然后扩展到 [batch_size, num_classes]
     # Calculate log probabilities

@@ -113,7 +113,8 @@ def normaltrain(train_loader, test_loader, num_epoch, resultDir, filename, save,
         criterion = loss_user_define.SOSRLoss(weight=weight)
     elif config.getboolean('LOSS', 'ifopt'):
         epsilon = float(config.get('LOSS', 'epsilon'))
-        criterion = loss_user_define.CrossEntropyLoss(weight=weight, epsilon=epsilon)
+        delta = float(config.get('LOSS', 'delta'))
+        criterion = loss_user_define.CrossEntropyLoss(weight=weight, epsilon=epsilon, delta=delta)
     else:
         criterion = nn.CrossEntropyLoss()
 
@@ -128,6 +129,7 @@ def normaltrain(train_loader, test_loader, num_epoch, resultDir, filename, save,
             f"Dataset: {config.get('Dataset', 'dataset')}",
             f"Learning Rate: {learning_rate}",
             f"Epsilon: {config.get('LOSS', 'epsilon') if config.getboolean('LOSS', 'ifopt') else 'N/A'}",
+            f"Delta: {config.get('LOSS', 'delta') if config.getboolean('LOSS', 'ifopt') else 'N/A'}",
             f"Weight: {getWeightFromConfig()}"
         ]
         file.write("\n".join(config_strings) + "\n\n")

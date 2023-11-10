@@ -6,10 +6,10 @@ from datetime import datetime
 
 
 FILENAME = "./RESULT/CIFAR-CNN-CLASS-3.txt"
-# OPT_FILENAME = "./RESULT/SOSR_CIFAR_CNN_1102/CIFAR-CNN-CLASS-9.txt"
-# ORIGIN_FILENAME = "./RESULT/SOSR_CIFAR_CNN_1102/CIFAR-CNN-ORIGIN.txt"
-OPT_FILENAME = "./RESULT/old/CIFAR-CNN-CLASS-9.txt"
-ORIGIN_FILENAME = "./RESULT/old/CIFAR-CNN-ORIGIN.txt"
+OPT_FILENAME = "./RESULT/WMCTS_MNIST_CNN_1106/MNIST-CNN-CLASS-9.txt"
+ORIGIN_FILENAME = "./RESULT/WMCTS_MNIST_CNN_1106/MNIST-CNN-ORIGIN.txt"
+# OPT_FILENAME = "./RESULT/old/CIFAR-CNN-CLASS-9.txt"
+# ORIGIN_FILENAME = "./RESULT/old/CIFAR-CNN-ORIGIN.txt"
 
 
 FIGDIR = "./FIGURE/"
@@ -83,6 +83,19 @@ def getConfusionMatrixListFromFile(filename):
         epochs = [x for x in re.split(r'Epoch \d+', content)[1:] if x != '']
 
     return getConfusionMatrixList(epochs)
+
+# 从文件获得所用方法
+def getMethodFromFile(filename):
+    with open(filename, "r") as f:
+        content = f.read()
+
+        match = re.search(r'Method: (\S+)', content)
+        if match:
+            method = match.group(1)
+        else:
+            print("Method not found")
+
+    return method
 
 
 # 获得最佳准确率矩阵索引
@@ -167,6 +180,8 @@ def compareSingleRecallOfTwoLoss(origin_filename, opt_filename, dirName, class_i
     if not os.path.exists(FIGDIR + dirName):
         os.makedirs(FIGDIR + dirName)
 
+    method = getMethodFromFile(opt_filename)
+
     origin_confusionMatrixList = getConfusionMatrixListFromFile(origin_filename)
     opt_confusionMatrixList = getConfusionMatrixListFromFile(opt_filename)
 
@@ -186,7 +201,7 @@ def compareSingleRecallOfTwoLoss(origin_filename, opt_filename, dirName, class_i
     plt.grid(True) # 添加网格
     plt.tight_layout() # 避免图形的标题和轴标签相互重叠
 
-    plt.savefig(FIGDIR + dirName + "/COMPARE-" + opt_filename.split('/')[-1].split('.')[0])
+    plt.savefig(FIGDIR + dirName + "/" + method + "-COMPARE-" + opt_filename.split('/')[-1].split('.')[0])
     plt.close()
 
 # 比较优化后分类和原始算法该分类准确率变化
@@ -196,6 +211,8 @@ def compareDifferenceOfSingleRecall(origin_filename, opt_filename, dirName, clas
 
     if not os.path.exists(FIGDIR + dirName):
         os.makedirs(FIGDIR + dirName)
+
+    method = getMethodFromFile(opt_filename)
 
     origin_confusionMatrixList = getConfusionMatrixListFromFile(origin_filename)
     opt_confusionMatrixList = getConfusionMatrixListFromFile(opt_filename)
@@ -216,7 +233,7 @@ def compareDifferenceOfSingleRecall(origin_filename, opt_filename, dirName, clas
     plt.grid(True) # 添加网格
     plt.tight_layout() # 避免图形的标题和轴标签相互重叠
 
-    plt.savefig(FIGDIR + dirName + "/DIFFERENCE-" + opt_filename.split('/')[-1].split('.')[0])
+    plt.savefig(FIGDIR + dirName + "/" + method + "-DIFFERENCE-" + opt_filename.split('/')[-1].split('.')[0])
     plt.close()
 
 
@@ -226,6 +243,8 @@ def compareDifferenceOfSingleRecall(origin_filename, opt_filename, dirName, clas
 def compareAccuracyOfTwoLoss(origin_filename, opt_filename, dirName):
     if not os.path.exists(FIGDIR + dirName):
         os.makedirs(FIGDIR + dirName)
+
+    method = getMethodFromFile(opt_filename)
     
     origin_confusionMatrixList = getConfusionMatrixListFromFile(origin_filename)
     opt_confusionMatrixList = getConfusionMatrixListFromFile(opt_filename)
@@ -246,7 +265,7 @@ def compareAccuracyOfTwoLoss(origin_filename, opt_filename, dirName):
     plt.grid(True) # 添加网格
     plt.tight_layout() # 避免图形的标题和轴标签相互重叠
 
-    plt.savefig(FIGDIR + dirName + "/COMPARE-ALL-ACCURACY-" + opt_filename.split('/')[-1].split('.')[0])
+    plt.savefig(FIGDIR + dirName + "/" + method + "-COMPARE-ALL-ACCURACY-" + opt_filename.split('/')[-1].split('.')[0])
     plt.close()
 
 
@@ -270,7 +289,7 @@ def main():
     now = datetime.now()
     # 格式化日期为"月份+天"的四位数字
     formatted_date = now.strftime("%m%d")
-    dirName = formatted_date + "_WMCTS"
+    dirName = formatted_date
 
     compareSingleRecallOfTwoLoss(ORIGIN_FILENAME, OPT_FILENAME, dirName)
     compareAccuracyOfTwoLoss(ORIGIN_FILENAME, OPT_FILENAME, dirName)
