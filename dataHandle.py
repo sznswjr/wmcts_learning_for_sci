@@ -6,8 +6,8 @@ from datetime import datetime
 
 
 FILENAME = "./RESULT/CIFAR-CNN-CLASS-3.txt"
-OPT_FILENAME = "./RESULT/WMCTS_MNIST_CNN_1106/MNIST-CNN-CLASS-9.txt"
-ORIGIN_FILENAME = "./RESULT/WMCTS_MNIST_CNN_1106/MNIST-CNN-ORIGIN.txt"
+OPT_FILENAME = "./RESULT/SOSR_MNIST_CNN_1110/MNIST-CNN-CLASS-9.txt"
+ORIGIN_FILENAME = "./RESULT/SOSR_MNIST_CNN_1110/MNIST-CNN-ORIGIN.txt"
 # OPT_FILENAME = "./RESULT/old/CIFAR-CNN-CLASS-9.txt"
 # ORIGIN_FILENAME = "./RESULT/old/CIFAR-CNN-ORIGIN.txt"
 
@@ -280,6 +280,25 @@ def printInfo(confusionMatrixList):
     # 最后一轮
     print("Last accuracy epoch: ", len(confusionMatrixList) - 1, ".\dAccracy: ", accList[-1])
 
+def writeConfig(resultFileName, dirname):
+    config_filename = os.path.join(FIGDIR + dirname, 'config')
+    # 检查文件是否存在
+    file_exists = os.path.exists(config_filename)
+
+    # 读取OPT_FILENAME的内容直到第一个Epoch
+    with open(resultFileName, 'r') as file:
+        content = ""
+        for line in file:
+            if "Epoch" in line:
+                break
+            content += line
+
+    # 写入操作
+    with open(config_filename, 'a' if file_exists else 'w') as file:
+        file.write(resultFileName + "\n")
+        file.write(content)
+
+
 
 def main():
     # confusionMatrixList = getConfusionMatrixListFromFile(FILENAME)
@@ -289,11 +308,13 @@ def main():
     now = datetime.now()
     # 格式化日期为"月份+天"的四位数字
     formatted_date = now.strftime("%m%d")
-    dirName = formatted_date
+
+    dirName = OPT_FILENAME.split('/')[-2] + "_" + formatted_date
 
     compareSingleRecallOfTwoLoss(ORIGIN_FILENAME, OPT_FILENAME, dirName)
     compareAccuracyOfTwoLoss(ORIGIN_FILENAME, OPT_FILENAME, dirName)
     compareDifferenceOfSingleRecall(ORIGIN_FILENAME, OPT_FILENAME, dirName)
+    writeConfig(OPT_FILENAME, dirName)
 
 
 if __name__ == "__main__":

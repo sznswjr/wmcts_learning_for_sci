@@ -3,12 +3,12 @@ import os
 METHOD = "WMCTS"
 # METHOD = "SOSR"
 
-DATASET = "MNIST"
+DATASET = "CIFAR"
 MODEL = "CNN"
-LR = "0.000002"
+LR = "0.0002"
 EPSILON = "1e-3"
 EPOCHS = "100"
-DELTA = "10"
+DELTA = "1"
 
 # 创建目录
 if not os.path.exists("CONFIG/" + METHOD + "_" + DATASET + "_" + MODEL):
