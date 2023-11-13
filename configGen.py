@@ -1,13 +1,13 @@
 import os
 
-METHOD = "WMCTS"
-# METHOD = "SOSR"
+# METHOD = "WMCTS"
+METHOD = "SOSR"
 
 DATASET = "CIFAR"
 MODEL = "CNN"
-LR = "0.0002"
+LR = "0.000002"
 EPSILON = "1e-3"
-EPOCHS = "100"
+EPOCHS = "500"
 DELTA = "1"
 
 # 创建目录
