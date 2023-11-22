@@ -1,14 +1,18 @@
 import os
+import random
 
-# METHOD = "WMCTS"
-METHOD = "SOSR"
-
-DATASET = "CIFAR"
+# 方法和模型设置
+METHOD = "WMCTS"
+# METHOD = "SOSR"
+DATASET = "MNIST"
 MODEL = "CNN"
 LR = "0.000002"
 EPSILON = "1e-3"
-EPOCHS = "500"
-DELTA = "1"
+EPOCHS = "100"
+DELTA = "10"
+
+# 新增的参数x
+x = 2  # 设置为1时，每个类别将有一个不同的权重为5的位置
 
 # 创建目录
 if not os.path.exists("CONFIG/" + METHOD + "_" + DATASET + "_" + MODEL):
@@ -44,8 +48,24 @@ filename = {filename}
 # 针对每一个类别生成相应的配置文件
 for i in range(10):
     weight = ['1'] * 10
-    weight[i] = '5'
-    config_content = template.format(method=METHOD, weight=','.join(weight), filename=DATASET+"-"+MODEL+"-CLASS-"+str(i), model=MODEL, dataset = DATASET, lr = LR, ifopt = "True", epsilon = EPSILON, epochs = EPOCHS, delta = DELTA)
+
+    # 根据x的值设置权重
+    if x == 1:
+        weight[i] = '5'
+        indices = [str(i)]
+    else:
+        # 确保x在1到10之间
+        x = max(1, min(x, 10))
+        
+        # 随机选择x个位置设置为5
+        indices = random.sample(range(10), x)
+        for idx in indices:
+            weight[idx] = '5'
+    
+    # 生成文件名
+    filename = DATASET + "-" + MODEL + "-CLASS-" + '-'.join(str(idx) for idx in indices)
+
+    config_content = template.format(method=METHOD, weight=','.join(weight), filename=filename, model=MODEL, dataset = DATASET, lr = LR, ifopt = "True", epsilon = EPSILON, epochs = EPOCHS, delta = DELTA)
 
     # 保存到文件
     with open(f"CONFIG/" + METHOD + "_"  + DATASET + "_" +  MODEL + f"/class{i}.ini", "w") as f:

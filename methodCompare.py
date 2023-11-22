@@ -11,11 +11,13 @@ ORIGIN_FILENAME = "./RESULT/WMCTS_CIFAR_CNN_1111/CIFAR-CNN-ORIGIN.txt"
 # OPT_FILENAME = "./RESULT/old/CIFAR-CNN-CLASS-9.txt"
 # ORIGIN_FILENAME = "./RESULT/old/CIFAR-CNN-ORIGIN.txt"
 
-WMCTS_OPT_FILENAME = "./RESULT/WMCTS_MNIST_CNN_1106/MNIST-CNN-CLASS-0.txt"
-WMCTS_ORIGIN_FILENAME = "./RESULT/WMCTS_MNIST_CNN_1106/MNIST-CNN-ORIGIN.txt"
+WMCTS_OPT_FILENAME = "./TMP/SOLID_RESULT/WMCTS_CIFAR_CNN_1113/CIFAR-CNN-CLASS-9.txt"
+WMCTS_ORIGIN_FILENAME = "./TMP/SOLID_RESULT/WMCTS_CIFAR_CNN_1113/CIFAR-CNN-ORIGIN.txt"
 
-SOSR_OPT_FILENAME = "./RESULT/SOSR_MNIST_CNN_1110/MNIST-CNN-CLASS-0.txt"
-SOSR_ORIGIN_FILENAME = "./RESULT/SOSR_MNIST_CNN_1110/MNIST-CNN-ORIGIN.txt"
+SOSR_OPT_FILENAME = "./TMP/SOLID_RESULT/SOSR_CIFAR_CNN_1114/CIFAR-CNN-CLASS-9.txt"
+SOSR_ORIGIN_FILENAME = "./TMP/SOLID_RESULT/SOSR_CIFAR_CNN_1114/CIFAR-CNN-ORIGIN.txt"
+
+SAMPLE_RATE = 10
 
 
 FIGDIR = "./FIGURE/"
@@ -248,27 +250,42 @@ def compare_methods_recall_and_accuracy(wmcts_opt, wmcts_origin, sosr_opt, sosr_
     if class_index is None:
         class_index = int(wmcts_opt.split('/')[-1].split('.')[0][-1])
 
-    plt.plot(epochs, [calculate_recall(matrix)[class_index] for matrix in wmcts_opt_list], label='WMCTS Optimized')
-    plt.plot(epochs, [calculate_recall(matrix)[class_index] for matrix in wmcts_origin_list], label='WMCTS Original')
-    plt.plot(epochs, [calculate_recall(matrix)[class_index] for matrix in sosr_opt_list], label='SOSR Optimized')
-    plt.plot(epochs, [calculate_recall(matrix)[class_index] for matrix in sosr_origin_list], label='SOSR Original')
+    # 取样后的epochs和数据
+    sampled_epochs = epochs[::SAMPLE_RATE]
+    sampled_wmcts_opt = [calculate_recall(matrix)[class_index] for matrix in wmcts_opt_list][::SAMPLE_RATE]
+    sampled_wmcts_origin = [calculate_recall(matrix)[class_index] for matrix in wmcts_origin_list][::SAMPLE_RATE]
+    sampled_sosr_opt = [calculate_recall(matrix)[class_index] for matrix in sosr_opt_list][::SAMPLE_RATE]
+    sampled_sosr_origin = [calculate_recall(matrix)[class_index] for matrix in sosr_origin_list][::SAMPLE_RATE]
+
+    plt.subplot(1, 2, 1)
+    plt.plot(sampled_epochs, sampled_wmcts_opt, label='WMCTS Optimized')
+    plt.plot(sampled_epochs, sampled_wmcts_origin, label='WMCTS Original')
+    plt.plot(sampled_epochs, sampled_sosr_opt, label='SOSR Optimized')
+    plt.plot(sampled_epochs, sampled_sosr_origin, label='SOSR Original')
     plt.xlabel('Epoch')
     plt.ylabel('Recall')
     plt.title(f'Class {class_index} Recall Comparison')
     plt.legend()
     plt.grid(True)
+    plt.ylim(0, 1.05)
 
-    # 全局准确率比较
+    # 绘制全局准确率比较
     plt.subplot(1, 2, 2)
-    plt.plot(epochs, getAccList(wmcts_opt_list), label='WMCTS Optimized')
-    plt.plot(epochs, getAccList(wmcts_origin_list), label='WMCTS Original')
-    plt.plot(epochs, getAccList(sosr_opt_list), label='SOSR Optimized')
-    plt.plot(epochs, getAccList(sosr_origin_list), label='SOSR Original')
+    sampled_acc_wmcts_opt = getAccList(wmcts_opt_list)[::SAMPLE_RATE]
+    sampled_acc_wmcts_origin = getAccList(wmcts_origin_list)[::SAMPLE_RATE]
+    sampled_acc_sosr_opt = getAccList(sosr_opt_list)[::SAMPLE_RATE]
+    sampled_acc_sosr_origin = getAccList(sosr_origin_list)[::SAMPLE_RATE]
+
+    plt.plot(sampled_epochs, sampled_acc_wmcts_opt, label='WMCTS Optimized')
+    plt.plot(sampled_epochs, sampled_acc_wmcts_origin, label='WMCTS Original')
+    plt.plot(sampled_epochs, sampled_acc_sosr_opt, label='SOSR Optimized')
+    plt.plot(sampled_epochs, sampled_acc_sosr_origin, label='SOSR Original')
     plt.xlabel('Epoch')
     plt.ylabel('Accuracy')
     plt.title('Global Accuracy Comparison')
     plt.legend()
     plt.grid(True)
+    # plt.ylim(0, 1.05)
 
     # 保存图表
     plt.tight_layout()
