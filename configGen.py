@@ -2,14 +2,14 @@ import os
 import random
 
 # 方法和模型设置
-METHOD = "WMCTS"
-# METHOD = "SOSR"
-DATASET = "MNIST"
+# METHOD = "WMCTS"
+METHOD = "SOSR"
+DATASET = "CIFAR"
 MODEL = "CNN"
 LR = "0.000002"
 EPSILON = "1e-3"
-EPOCHS = "100"
-DELTA = "10"
+EPOCHS = "500"
+DELTA = "1"
 
 # 新增的参数x
 x = 2  # 设置为1时，每个类别将有一个不同的权重为5的位置

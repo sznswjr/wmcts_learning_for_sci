@@ -4,12 +4,15 @@ import re
 import matplotlib.pyplot as plt
 from datetime import datetime
 
+SCC_NUM = 2
+# for CIFAR, recommand 1~1.05
+# for MNIST, recommand 0.9~1.005
+ACC_RANGE_LOW = 0.9
+ACC_RANGE_HIGH = 1.005
+SAMPLE_RATE = 1
 
-FILENAME = "./RESULT/CIFAR-CNN-CLASS-3.txt"
-OPT_FILENAME = "./RESULT/SOSR_CIFAR_CNN_1114/CIFAR-CNN-CLASS-5.txt"
-ORIGIN_FILENAME = "./RESULT/SOSR_CIFAR_CNN_1114/CIFAR-CNN-ORIGIN.txt"
-# OPT_FILENAME = "./RESULT/old/CIFAR-CNN-CLASS-9.txt"
-# ORIGIN_FILENAME = "./RESULT/old/CIFAR-CNN-ORIGIN.txt"
+OPT_FILENAME = "./RESULT/SOSR_MNIST_CNN_1117/MNIST-CNN-CLASS-8-1.txt"
+ORIGIN_FILENAME = "./RESULT/SOSR_MNIST_CNN_1117/MNIST-CNN-ORIGIN.txt"
 
 
 FIGDIR = "./FIGURE/"
@@ -173,21 +176,58 @@ def drawRecalls(confusionMatrixList, dirName):
         plot_recalls_over_epochs(confusionMatrixList, class_index, FIGDIR + dirName + f'/Recall-{class_index}')
 
 # 比较损失函数优化后和原损失函数单一类召回率
-def compareSingleRecallOfTwoLoss(origin_filename, opt_filename, dirName, class_index=None):
-    if class_index is None:
-        class_index = int(opt_filename.split('/')[-1].split('.')[0][-1])
+def compareSingleRecallOfTwoLoss(origin_filename, opt_filename, dirName, class_index_list=None, filename=None):
+    method = getMethodFromFile(opt_filename)
+    origin_confusionMatrixList = getConfusionMatrixListFromFile(origin_filename)
+    opt_confusionMatrixList = getConfusionMatrixListFromFile(opt_filename)
+    epochs = range(1, len(origin_confusionMatrixList) + 1)[::SAMPLE_RATE]
 
     if not os.path.exists(FIGDIR + dirName):
         os.makedirs(FIGDIR + dirName)
 
-    method = getMethodFromFile(opt_filename)
+    if len(class_index_list) == 2:
+        plt.figure(figsize=(12, 6))
+        plt.subplot(1, 2, 1)
+        class_index = class_index_list[0]
+        origin_recalls = [calculate_recall(matrix)[class_index] for matrix in origin_confusionMatrixList][::SAMPLE_RATE]
+        opt_recalls = [calculate_recall(matrix)[class_index] for matrix in opt_confusionMatrixList][::SAMPLE_RATE]
 
-    origin_confusionMatrixList = getConfusionMatrixListFromFile(origin_filename)
-    opt_confusionMatrixList = getConfusionMatrixListFromFile(opt_filename)
+        plt.plot(epochs, origin_recalls, label='origin')
+        plt.plot(epochs, opt_recalls, label='optmized')
+        plt.xlabel('Epoch')
+        plt.ylabel('Recall')
+        plt.title(f'Comparison of class {class_index} Recall over Epochs')
+        plt.legend()
+        plt.grid(True)
+        plt.ylim(ACC_RANGE_LOW, ACC_RANGE_HIGH)
 
-    origin_recalls = [calculate_recall(matrix)[class_index] for matrix in origin_confusionMatrixList]
-    opt_recalls = [calculate_recall(matrix)[class_index] for matrix in opt_confusionMatrixList]
-    epochs = range(1, len(origin_recalls) + 1)
+        plt.subplot(1, 2, 2)
+        class_index = class_index_list[1]
+        origin_recalls = [calculate_recall(matrix)[class_index] for matrix in origin_confusionMatrixList][::SAMPLE_RATE]
+        opt_recalls = [calculate_recall(matrix)[class_index] for matrix in opt_confusionMatrixList][::SAMPLE_RATE]
+
+        plt.plot(epochs, origin_recalls, label='origin')
+        plt.plot(epochs, opt_recalls, label='optmized')
+        plt.xlabel('Epoch')
+        plt.ylabel('Recall')
+        plt.title(f'Comparison of class {class_index} Recall over Epochs')
+        plt.legend()
+        plt.grid(True)
+        plt.ylim(ACC_RANGE_LOW, ACC_RANGE_HIGH)
+
+        plt.tight_layout()
+        if filename is None:
+            plt.savefig(FIGDIR + dirName + "/" + method + "-COMPARE-" + opt_filename.split('/')[-1].split('.')[0])
+        else:
+            plt.savefig(filename)
+        plt.close()
+        return
+
+    if class_index_list is None:
+        class_index = int(opt_filename.split('/')[-1].split('.')[0][-1])
+
+    origin_recalls = [calculate_recall(matrix)[class_index] for matrix in origin_confusionMatrixList][::SAMPLE_RATE]
+    opt_recalls = [calculate_recall(matrix)[class_index] for matrix in opt_confusionMatrixList][::SAMPLE_RATE]
 
     plt.plot(epochs, origin_recalls, label='origin', marker='o', linestyle='none')
     plt.plot(epochs, opt_recalls, label='optmized', marker='x', linestyle='none')
@@ -201,26 +241,71 @@ def compareSingleRecallOfTwoLoss(origin_filename, opt_filename, dirName, class_i
     plt.grid(True) # 添加网格
     plt.tight_layout() # 避免图形的标题和轴标签相互重叠
 
-    plt.savefig(FIGDIR + dirName + "/" + method + "-COMPARE-" + opt_filename.split('/')[-1].split('.')[0])
+    if filename is None:
+        plt.savefig(FIGDIR + dirName + "/" + method + "-COMPARE-" + opt_filename.split('/')[-1].split('.')[0])
+    else:
+        plt.savefig(filename)
     plt.close()
 
 # 比较优化后分类和原始算法该分类准确率变化
-def compareDifferenceOfSingleRecall(origin_filename, opt_filename, dirName, class_index=None):
-    if class_index is None:
+def compareDifferenceOfSingleRecall(origin_filename, opt_filename, dirName, class_index_list=None, filename=None):
+    method = getMethodFromFile(opt_filename)
+    origin_confusionMatrixList = getConfusionMatrixListFromFile(origin_filename)
+    opt_confusionMatrixList = getConfusionMatrixListFromFile(opt_filename)
+    epochs = range(1, len(origin_confusionMatrixList) + 1)
+
+    if not os.path.exists(FIGDIR + dirName):
+        os.makedirs(FIGDIR + dirName)
+
+    if len(class_index_list) == 2:
+        plt.figure(figsize=(12, 6))
+        plt.subplot(1, 2, 1)
+        class_index = class_index_list[0]
+        origin_recalls = [calculate_recall(matrix)[class_index] for matrix in origin_confusionMatrixList]
+        opt_recalls = [calculate_recall(matrix)[class_index] for matrix in opt_confusionMatrixList]
+        difference_recalls = np.array(opt_recalls) - np.array(origin_recalls)
+
+        # 对每个点进行判断并绘制
+        for i, val in enumerate(difference_recalls):
+            color = 'b' if val > 0 else 'r'
+            plt.plot(epochs[i], val, marker='o', color=color, linestyle='none', markersize=3)
+        plt.xlabel('Epoch')
+        plt.ylabel('Difference of Recall')
+        plt.title(f'Difference of class {class_index} Recall optimized over Epochs')
+        plt.grid(True)
+
+        plt.subplot(1, 2, 2)
+        class_index = class_index_list[1]
+        origin_recalls = [calculate_recall(matrix)[class_index] for matrix in origin_confusionMatrixList]
+        opt_recalls = [calculate_recall(matrix)[class_index] for matrix in opt_confusionMatrixList]
+        difference_recalls = np.array(opt_recalls) - np.array(origin_recalls)
+
+        # 对每个点进行判断并绘制
+        for i, val in enumerate(difference_recalls):
+            color = 'b' if val > 0 else 'r'
+            plt.plot(epochs[i], val, marker='o', color=color, linestyle='none', markersize=3)
+        plt.xlabel('Epoch')
+        plt.ylabel('Difference of Recall')
+        plt.title(f'Difference of class {class_index} Recall optimized over Epochs')
+        plt.grid(True)
+
+        plt.tight_layout()
+        if filename is None:
+            plt.savefig(FIGDIR + dirName + "/" + method + "-DIFFERENCE-" + opt_filename.split('/')[-1].split('.')[0])
+        else:
+            plt.savefig(filename)
+        plt.close()
+        return
+
+    if class_index_list is None:
         class_index = int(opt_filename.split('/')[-1].split('.')[0][-1])
 
     if not os.path.exists(FIGDIR + dirName):
         os.makedirs(FIGDIR + dirName)
 
-    method = getMethodFromFile(opt_filename)
-
-    origin_confusionMatrixList = getConfusionMatrixListFromFile(origin_filename)
-    opt_confusionMatrixList = getConfusionMatrixListFromFile(opt_filename)
-
     origin_recalls = [calculate_recall(matrix)[class_index] for matrix in origin_confusionMatrixList]
     opt_recalls = [calculate_recall(matrix)[class_index] for matrix in opt_confusionMatrixList]
     difference_recalls = np.array(opt_recalls) - np.array(origin_recalls)
-    epochs = range(1, len(origin_recalls) + 1)
 
     # 对每个点进行判断并绘制
     for i, val in enumerate(difference_recalls):
@@ -233,7 +318,10 @@ def compareDifferenceOfSingleRecall(origin_filename, opt_filename, dirName, clas
     plt.grid(True) # 添加网格
     plt.tight_layout() # 避免图形的标题和轴标签相互重叠
 
-    plt.savefig(FIGDIR + dirName + "/" + method + "-DIFFERENCE-" + opt_filename.split('/')[-1].split('.')[0])
+    if filename is None:
+        plt.savefig(FIGDIR + dirName + "/" + method + "-DIFFERENCE-" + opt_filename.split('/')[-1].split('.')[0])
+    else:
+        plt.savefig(filename)
     plt.close()
 
 
@@ -298,6 +386,13 @@ def writeConfig(resultFileName, dirname):
         file.write(resultFileName + "\n")
         file.write(content)
 
+def getIndexToBeCompared():
+    opt_filename = OPT_FILENAME
+    indexes = []
+    for i in range(SCC_NUM):
+        indexes.append(int(opt_filename.split('/')[-1].split('.')[0].split('-')[-1 * (i+1)]))
+    return indexes
+
 
 
 def main():
@@ -311,9 +406,12 @@ def main():
 
     dirName = OPT_FILENAME.split('/')[-2] + "_" + formatted_date
 
-    compareSingleRecallOfTwoLoss(ORIGIN_FILENAME, OPT_FILENAME, dirName)
+    indexes = getIndexToBeCompared()
+    indexes.sort()
+
+    compareSingleRecallOfTwoLoss(ORIGIN_FILENAME, OPT_FILENAME, dirName, indexes)
     compareAccuracyOfTwoLoss(ORIGIN_FILENAME, OPT_FILENAME, dirName)
-    compareDifferenceOfSingleRecall(ORIGIN_FILENAME, OPT_FILENAME, dirName)
+    compareDifferenceOfSingleRecall(ORIGIN_FILENAME, OPT_FILENAME, dirName, indexes)
     writeConfig(OPT_FILENAME, dirName)
 
 
