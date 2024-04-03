@@ -86,6 +86,7 @@ def sosr_loss(
 
     if weight == None:
         weight = torch.Tensor.new_ones(input.size(1))
+    weight += 1
     weight = weight / weight.sum() # 归一化
     
     # 获取batch_size和num_classes

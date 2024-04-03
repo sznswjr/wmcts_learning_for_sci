@@ -2,8 +2,8 @@ import os
 import random
 
 # 方法和模型设置
-# METHOD = "WMCTS"
-METHOD = "SOSR"
+METHOD = "WMCTS"
+# METHOD = "SOSR"
 DATASET = "CIFAR"
 MODEL = "CNN"
 LR = "0.000002"
@@ -12,7 +12,7 @@ EPOCHS = "500"
 DELTA = "1"
 
 # 新增的参数x
-x = 2  # 设置为1时，每个类别将有一个不同的权重为5的位置
+x = 1  # 设置为1时，每个类别将有一个不同的权重为5的位置
 
 # 创建目录
 if not os.path.exists("CONFIG/" + METHOD + "_" + DATASET + "_" + MODEL):
@@ -47,7 +47,7 @@ filename = {filename}
 
 # 针对每一个类别生成相应的配置文件
 for i in range(10):
-    weight = ['1'] * 10
+    weight = ['0'] * 10
 
     # 根据x的值设置权重
     if x == 1:

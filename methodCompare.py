@@ -1,3 +1,4 @@
+# 给定两种方法的结果文件（优化后和原始），绘图对比
 import os
 import numpy as np
 import re

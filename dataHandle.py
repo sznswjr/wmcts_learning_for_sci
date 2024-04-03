@@ -1,3 +1,4 @@
+# 给定优化后结果文件和原始结果文件，绘图对比
 import os
 import numpy as np
 import re
