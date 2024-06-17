@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 
 
-RESULT_DIR = "./RESULT/WMCTS_CIFAR_CNN_0305"
+RESULT_DIR = "./RESULT/WMCTS_MNIST_CNN_0404"
 
 FILENAME = "./RESULT/CIFAR-CNN-CLASS-3.txt"
 OPT_FILENAME = "./RESULT/SOSR_CIFAR_CNN_1114/CIFAR-CNN-CLASS-5.txt"

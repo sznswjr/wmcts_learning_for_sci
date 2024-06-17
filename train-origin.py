@@ -1,4 +1,5 @@
 # coding=utf-8
+# todo: 是否使用预训练模型添加选项
 import time
 from datetime import datetime
 import configparser
@@ -69,13 +70,27 @@ class CIFAR10Dataset(torch.utils.data.Dataset):
 # 根据配置文件初始化神经网络
 def getModelFromConfig():
     print("Using model " + config.get('MODEL', 'model'))
+    model = None
     if config.get('Dataset', 'dataset')=="MNIST" and config.get('MODEL', 'model')=="CNN":
-        return CNNModel()
-    if config.get('Dataset', 'dataset')=="CIFAR" and config.get('MODEL', 'model')=="CNN":
-        return CNNModel_CIFAR()
-    if config.get('MODEL', 'model')=="VGG16":
-        return VGG16()
-    raise ValueError("No proper model!")
+        model = CNNModel()
+        model_path = MODELDIR + "pretrainedModel/MNIST-CNN-ORIGIN-epoch10.pt"
+    elif config.get('Dataset', 'dataset')=="CIFAR" and config.get('MODEL', 'model')=="CNN":
+        model = CNNModel_CIFAR()
+        model_path = MODELDIR + "pretrainedModel/CIFAR-CNN-ORIGIN-epoch50.pt"
+    elif config.get('MODEL', 'model')=="VGG16":
+        model = VGG16()
+        model_path = MODELDIR + "pretrainedModel/VGG16-ORIGIN.pt"
+    else:
+        raise ValueError("No proper model!")
+    
+    # 加载模型参数
+    if os.path.exists(model_path):
+        model.load_state_dict(torch.load(model_path))
+        print(f"Loaded model parameters from {model_path}")
+    else:
+        print(f"Model parameter file {model_path} does not exist, proceeding without loading parameters.")
+    
+    return model
 
 
 # 根据配置文件获得权重列表
@@ -86,7 +101,7 @@ def getWeightFromConfig():
 
 # 保存模型参数
 def savedict(model, filename):
-    torch.save(model.state_dict(), MODELDIR + filename + ".pt")
+    torch.save(model.state_dict(), MODELDIR + filename + "-epoch50.pt")
     
 # 读取模型参数
 def loaddict(filename):

@@ -6,19 +6,25 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 
 
-FILENAME = "./RESULT/CIFAR-CNN-CLASS-3.txt"
-OPT_FILENAME = "./RESULT/WMCTS_CIFAR_CNN_1111/CIFAR-CNN-CLASS-8.txt"
-ORIGIN_FILENAME = "./RESULT/WMCTS_CIFAR_CNN_1111/CIFAR-CNN-ORIGIN.txt"
+# FILENAME = "./RESULT/CIFAR-CNN-CLASS-3.txt"
+# OPT_FILENAME = "./RESULT/WMCTS_CIFAR_CNN_1111/CIFAR-CNN-CLASS-8.txt"
+# ORIGIN_FILENAME = "./RESULT/WMCTS_CIFAR_CNN_1111/CIFAR-CNN-ORIGIN.txt"
 # OPT_FILENAME = "./RESULT/old/CIFAR-CNN-CLASS-9.txt"
 # ORIGIN_FILENAME = "./RESULT/old/CIFAR-CNN-ORIGIN.txt"
 
-WMCTS_OPT_FILENAME = "./TMP/SOLID_RESULT/WMCTS_CIFAR_CNN_1113/CIFAR-CNN-CLASS-9.txt"
-WMCTS_ORIGIN_FILENAME = "./TMP/SOLID_RESULT/WMCTS_CIFAR_CNN_1113/CIFAR-CNN-ORIGIN.txt"
+WMCTS_OPT_FILENAME = "./RESULT/WMCTS_MNIST_CNN_0616/MNIST-CNN-CLASS-3.txt"
+WMCTS_ORIGIN_FILENAME = "./RESULT/WMCTS_MNIST_CNN_0616/MNIST-CNN-ORIGIN.txt"
 
-SOSR_OPT_FILENAME = "./TMP/SOLID_RESULT/SOSR_CIFAR_CNN_1114/CIFAR-CNN-CLASS-9.txt"
-SOSR_ORIGIN_FILENAME = "./TMP/SOLID_RESULT/SOSR_CIFAR_CNN_1114/CIFAR-CNN-ORIGIN.txt"
+SOSR_OPT_FILENAME = "./RESULT/WMCTS_MNIST_CNN_0616/MNIST-CNN-CLASS-3.txt"
+SOSR_ORIGIN_FILENAME = "./RESULT/WMCTS_MNIST_CNN_0616/MNIST-CNN-ORIGIN.txt"
 
-SAMPLE_RATE = 10
+# SAMPLE_RATE = 10
+SAMPLE_RATE = 1
+
+# YLIM_BEGIN=0
+# YLIM_END=1.05
+YLIM_BEGIN=0.9
+YLIM_END=1.005
 
 
 FIGDIR = "./FIGURE/"
@@ -259,16 +265,16 @@ def compare_methods_recall_and_accuracy(wmcts_opt, wmcts_origin, sosr_opt, sosr_
     sampled_sosr_origin = [calculate_recall(matrix)[class_index] for matrix in sosr_origin_list][::SAMPLE_RATE]
 
     plt.subplot(1, 2, 1)
-    plt.plot(sampled_epochs, sampled_wmcts_opt, label='WMCTS Optimized')
-    plt.plot(sampled_epochs, sampled_wmcts_origin, label='WMCTS Original')
-    plt.plot(sampled_epochs, sampled_sosr_opt, label='SOSR Optimized')
-    plt.plot(sampled_epochs, sampled_sosr_origin, label='SOSR Original')
+    plt.plot(sampled_epochs, sampled_wmcts_opt, label='SCCPT')
+    plt.plot(sampled_epochs, sampled_wmcts_origin, label='Origin')
+    # plt.plot(sampled_epochs, sampled_sosr_opt, label='SOSR')
+    # plt.plot(sampled_epochs, sampled_sosr_origin, label='SOSR Origin')
     plt.xlabel('Epoch')
     plt.ylabel('Recall')
     plt.title(f'Class {class_index} Recall Comparison')
     plt.legend()
     plt.grid(True)
-    plt.ylim(0, 1.05)
+    plt.ylim(YLIM_BEGIN, YLIM_END)
 
     # 绘制全局准确率比较
     plt.subplot(1, 2, 2)
@@ -277,10 +283,10 @@ def compare_methods_recall_and_accuracy(wmcts_opt, wmcts_origin, sosr_opt, sosr_
     sampled_acc_sosr_opt = getAccList(sosr_opt_list)[::SAMPLE_RATE]
     sampled_acc_sosr_origin = getAccList(sosr_origin_list)[::SAMPLE_RATE]
 
-    plt.plot(sampled_epochs, sampled_acc_wmcts_opt, label='WMCTS Optimized')
-    plt.plot(sampled_epochs, sampled_acc_wmcts_origin, label='WMCTS Original')
-    plt.plot(sampled_epochs, sampled_acc_sosr_opt, label='SOSR Optimized')
-    plt.plot(sampled_epochs, sampled_acc_sosr_origin, label='SOSR Original')
+    plt.plot(sampled_epochs, sampled_acc_wmcts_opt, label='SCCPT')
+    plt.plot(sampled_epochs, sampled_acc_wmcts_origin, label='Origin')
+    # plt.plot(sampled_epochs, sampled_acc_sosr_opt, label='SOSR')
+    # plt.plot(sampled_epochs, sampled_acc_sosr_origin, label='SOSR Origin')
     plt.xlabel('Epoch')
     plt.ylabel('Accuracy')
     plt.title('Global Accuracy Comparison')
